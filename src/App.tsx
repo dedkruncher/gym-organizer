@@ -69,7 +69,7 @@ export default function App(){
   setFeedLoading(true);setFeedError('');
   const query=newsMode==='news'?'силовые тренировки фитнес спорт when:7d':'strength training exercise science research when:30d';
   const rss='https://news.google.com/rss/search?q='+encodeURIComponent(query)+(newsMode==='news'?'&hl=ru&gl=RU&ceid=RU:ru':'&hl=en-US&gl=US&ceid=US:en');
-  const clean=(value:string)=>value.replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/\\s+/g,' ').trim().slice(0,360);
+  const clean=(value:string)=>value.replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim().slice(0,360);
   try{
    let items:FeedItem[]=[];
    try{
