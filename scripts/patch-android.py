@@ -7,6 +7,7 @@ permissions = """    <uses-permission android:name="android.permission.health.RE
     <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED" />
     <uses-permission android:name="android.permission.health.READ_WEIGHT" />
     <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
     </queries>
