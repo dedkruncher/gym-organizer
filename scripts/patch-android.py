@@ -75,7 +75,7 @@ if "android.health.connect.action.SHOW_ONBOARDING" not in xml:
     xml = xml[:app_end+1] + aliases + xml[app_end+1:]
     manifest.write_text(xml)
 
-# Apply the same orange biceps mark to the native Android launcher icon.
+# Apply the same orange heart pulse mark to the native Android launcher icon.
 res = pathlib.Path("android/app/src/main/res")
 adaptive = res / "mipmap-anydpi-v26"
 adaptive.mkdir(parents=True, exist_ok=True)
@@ -92,9 +92,8 @@ adaptive.mkdir(parents=True, exist_ok=True)
 (adaptive / "ic_launcher_foreground.xml").write_text("""<vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="128" android:viewportHeight="128">
-    <path android:fillColor="#FFFF861F" android:pathData="M22,91c-5,-5 -5,-13 0,-18l15,-15c-2,-9 1,-19 8,-26l12,-12c5,-5 13,-5 18,0l7,7 11,2c8,2 13,9 11,17l-2,8 -9,9 -7,19c-4,11 -14,19 -26,20l-24,2c-5,0 -10,-4 -14,-13z" />
-    <path android:fillColor="#FF080808" android:pathData="M49,58c4,-7 13,-12 22,-12 6,0 12,3 16,7l-7,8c-5,-4 -11,-4 -16,0l-7,7c-3,3 -8,3 -11,0 -3,-3 -2,-7 3,-10z" />
-    <path android:fillColor="#FFFFB16E" android:pathData="M81,22l8,-8 10,2 7,9 -4,9 -11,-3z M27,88l14,-14 8,8 -14,15z" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFF861F" android:strokeWidth="8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M64,108 L22,68 C-4,42 13,13 39,15 C50,16 58,23 64,32 C70,23 78,16 89,15 C115,13 132,42 106,68 Z" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFB36B" android:strokeWidth="7" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M20,65 L44,65 L54,45 L69,84 L81,55 L89,65 L108,65" />
 </vector>
 """)
 colors = res / "values" / "ic_launcher_background.xml"
