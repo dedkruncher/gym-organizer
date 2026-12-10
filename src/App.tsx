@@ -112,7 +112,7 @@ export default function App(){
   try{
    const availability=await HealthConnect.checkAvailability();
    if(availability.availability!=='Available'){setHealthStatus('Health Connect недоступен');setHealthError('Проверь, установлен ли Health Connect на телефоне.');return}
-   const permissions=await HealthConnect.checkHealthPermissions({read:['Steps','HeartRateSeries','ActiveCaloriesBurned','Weight','RestingHeartRate','SleepSession'] as any,write:[]});
+   const permissions=await HealthConnect.checkHealthPermissions({read:['Steps','HeartRateSeries','ActiveCaloriesBurned','Weight','RestingHeartRate'],write:[]});
    if(!permissions.hasAllPermissions){setHealthStatus('Нужно выдать разрешения');setHealthError('Нажми «Подключить Samsung Health», чтобы выдать разрешения.');return}
    const start=new Date();start.setHours(0,0,0,0);const end=new Date();
    const range={type:'between' as const,startTime:start,endTime:end};
@@ -122,7 +122,7 @@ export default function App(){
     HealthConnect.readRecords({type:'HeartRateSeries',timeRangeFilter:range,pageSize:1000}),
     HealthConnect.readRecords({type:'RestingHeartRate',timeRangeFilter:range,pageSize:1000}),
     HealthConnect.readRecords({type:'Weight',timeRangeFilter:{type:'before',time:end},pageSize:1,ascendingOrder:false}),
-    HealthConnect.readRecords({type:'SleepSession' as any,timeRangeFilter:{type:'between',startTime:new Date(Date.now()-36*60*60*1000),endTime:end},pageSize:100})
+    HealthConnect.readRecords({type:'SleepSession' as any,timeRangeFilter:{type:'between',startTime:new Date(Date.now()-36*60*60*1000),endTime:end},pageSize:100}).catch(()=>({records:[]}))
    ]);
    const stepCount=steps.records.reduce((sum:any,r:any)=>sum+(r.count||0),0);
    const kcal=calories.records.reduce((sum:any,r:any)=>sum+(r.energy?.unit==='calories'?r.energy.value/1000:r.energy?.unit==='kilojoules'?r.energy.value/4.184:r.energy?.value||0),0);
