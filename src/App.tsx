@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Dumbbell, CalendarDays, Newspaper, Lightbulb, Plus, ChevronLeft, ChevronRight, Trophy, X, Check, Flame, Activity, BookOpen, Clock3, Trash2, Pencil, Play, Target, HeartPulse, Footprints, RefreshCw, ExternalLink } from 'lucide-react';
+import { Dumbbell, CalendarDays, Newspaper, Lightbulb, Plus, ChevronLeft, ChevronRight, Trophy, X, Check, Flame, Activity, BookOpen, Clock3, Trash2, Pencil, Play, Target, HeartPulse, Footprints, RefreshCw, ExternalLink, Timer, CheckCircle2 } from 'lucide-react';
 import { HealthConnect } from 'capacitor-health-connect';
 
 type Exercise={id:string;name:string;muscle:string;sets:number;reps:string;weight:number;record:number;unit:string};
@@ -18,6 +18,7 @@ const starter:Program[]=[{id:'p1',name:'Тренировка A — верх те
 const read=<T,>(key:string,fallback:T):T=>{try{const v=localStorage.getItem(key);return v?JSON.parse(v):fallback}catch{return fallback}};
 const fmt=(n:number)=>new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric'}).format(new Date(n));
 const localKey=(d:Date)=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+const durationLabel=(seconds:number)=>`${Math.floor(seconds/3600).toString().padStart(2,'0')}:${Math.floor(seconds%3600/60).toString().padStart(2,'0')}:${(seconds%60).toString().padStart(2,'0')}`;
 export default function App(){
  const [tab,setTab]=useState<Tab>('programs');
  const [programs,setPrograms]=useState<Program[]>(()=>read('gym-programs',starter));
@@ -42,10 +43,17 @@ export default function App(){
  const [healthLoading,setHealthLoading]=useState(false);
  const [healthStatus,setHealthStatus]=useState('Не подключено');
  const [healthError,setHealthError]=useState('');
- const [healthData,setHealthData]=useState<{steps:number;calories:number;heart:number;resting:number;weight:number|null;updated:string}|null>(null);
+ const [healthData,setHealthData]=useState<{steps:number;calories:number;heart:number;resting:number;weight:number|null;sleepMinutes:number;updated:string}|null>(null);
+ const [workoutOpen,setWorkoutOpen]=useState(false);
+ const [workoutStartedAt,setWorkoutStartedAt]=useState<number|null>(null);
+ const [elapsedSeconds,setElapsedSeconds]=useState(0);
+ const [workoutIndex,setWorkoutIndex]=useState(0);
+ const [sessionLog,setSessionLog]=useState<{date:string;minutes:number;program:string}[]>(()=>read('gym-session-log',[]));
  useEffect(()=>localStorage.setItem('gym-programs',JSON.stringify(programs)),[programs]);
  useEffect(()=>localStorage.setItem('gym-exercises',JSON.stringify(library)),[library]);
  useEffect(()=>localStorage.setItem('gym-marks',JSON.stringify(marks)),[marks]);
+ useEffect(()=>localStorage.setItem('gym-session-log',JSON.stringify(sessionLog)),[sessionLog]);
+ useEffect(()=>{if(!workoutOpen||!workoutStartedAt)return;const tick=()=>setElapsedSeconds(Math.floor((Date.now()-workoutStartedAt)/1000));tick();const timer=window.setInterval(tick,1000);return()=>window.clearInterval(timer)},[workoutOpen,workoutStartedAt]);
  const today=localKey(new Date());
  const done=Object.values(marks).filter(x=>x==='done').length;
  const missed=Object.values(marks).filter(x=>x==='missed').length;
