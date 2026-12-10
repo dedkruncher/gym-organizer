@@ -67,14 +67,26 @@ export default function App(){
  const markDay=(date:string,status:Mark|undefined)=>setMarks(v=>({...v,[date]:status}));
  const loadFeed=async()=>{
   setFeedLoading(true);setFeedError('');
+  const query=newsMode==='news'?'силовые тренировки фитнес спорт when:7d':'strength training exercise science research when:30d';
+  const rss='https://news.google.com/rss/search?q='+encodeURIComponent(query)+(newsMode==='news'?'&hl=ru&gl=RU&ceid=RU:ru':'&hl=en-US&gl=US&ceid=US:en');
+  const clean=(value:string)=>value.replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/\\s+/g,' ').trim().slice(0,360);
   try{
-   const query=newsMode==='news'?'силовые тренировки фитнес спорт when:7d':'strength training exercise science research when:30d';
-   const rss='https://news.google.com/rss/search?q='+encodeURIComponent(query)+(newsMode==='news'?'&hl=ru&gl=RU&ceid=RU:ru':'&hl=en-US&gl=US&ceid=US:en');
-   const response=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss),{cache:'no-store'});
-   if(!response.ok)throw new Error('Сервис ленты временно недоступен.');
-   const payload=await response.json();
-   if(payload.status!=='ok'||!Array.isArray(payload.items))throw new Error('Не удалось получить материалы.');
-   setFeedItems(payload.items.slice(0,20).map((item:any)=>({title:String(item.title||'Без заголовка'),link:String(item.link||''),pubDate:String(item.pubDate||''),description:String(item.description||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').trim().slice(0,360),author:String(item.author||'')})));
+   let items:FeedItem[]=[];
+   try{
+    const response=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss),{cache:'no-store'});
+    if(!response.ok)throw new Error('rss2json unavailable');
+    const payload=await response.json();
+    if(payload.status==='ok'&&Array.isArray(payload.items))items=payload.items.map((item:any)=>({title:String(item.title||'Без заголовка'),link:String(item.link||''),pubDate:String(item.pubDate||''),description:clean(String(item.description||'')),author:String(item.author||'')}));
+   }catch{}
+   if(!items.length){
+    const response=await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent(rss),{cache:'no-store'});
+    if(!response.ok)throw new Error('RSS proxy unavailable');
+    const xml=new DOMParser().parseFromString(await response.text(),'text/xml');
+    if(xml.querySelector('parsererror'))throw new Error('Invalid RSS');
+    items=Array.from(xml.querySelectorAll('item')).map(node=>({title:node.querySelector('title')?.textContent||'Без заголовка',link:node.querySelector('link')?.textContent||'',pubDate:node.querySelector('pubDate')?.textContent||'',description:clean(node.querySelector('description')?.textContent||''),author:node.querySelector('source')?.textContent||'Google News RSS'}));
+   }
+   if(!items.length)throw new Error('Источники пока не вернули публикации.');
+   setFeedItems(items.slice(0,20));
   }catch(error){setFeedError(error instanceof Error?error.message:'Ошибка загрузки ленты.');setFeedItems([])}
   finally{setFeedLoading(false)}
  };
