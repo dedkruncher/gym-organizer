@@ -92,12 +92,12 @@ adaptive.mkdir(parents=True, exist_ok=True)
 (adaptive / "ic_launcher_foreground.xml").write_text("""<vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="128" android:viewportHeight="128">
-    <path android:fillColor="#00000000" android:strokeColor="#FFFF861F" android:strokeWidth="8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M64,108 L22,68 C-4,42 13,13 39,15 C50,16 58,23 64,32 C70,23 78,16 89,15 C115,13 132,42 106,68 Z" />
-    <path android:fillColor="#00000000" android:strokeColor="#FFFFB36B" android:strokeWidth="7" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M20,65 L44,65 L54,45 L69,84 L81,55 L89,65 L108,65" />
+    <path android:fillColor="#FFFF861F" android:pathData="M64,111 L18.5,68.5 C-8,43 9,10 38,12 C50,12.8 58,20.3 64,30 C70,20.3 78,12.8 90,12 C119,10 136,43 109.5,68.5 Z" />
+    <path android:fillColor="#00000000" android:strokeColor="#FF000000" android:strokeWidth="8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M18,65 L43,65 L53,45 L67,84 L80,55 L89,65 L110,65" />
 </vector>
 """)
 colors = res / "values" / "ic_launcher_background.xml"
 colors.parent.mkdir(parents=True, exist_ok=True)
-colors.write_text("""<resources><color name="ic_launcher_background">#080808</color></resources>""")
+colors.write_text("""<resources><color name="ic_launcher_background">#000000</color></resources>""")
 
 print("Health Connect permissions, Android minSdkVersion 26 and orange launcher icon configured")
