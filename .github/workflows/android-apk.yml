@@ -37,6 +37,8 @@ jobs:
         run: npm run build
       - name: Add Android platform
         run: npx cap add android
+      - name: Configure Health Connect permissions
+        run: python scripts/patch-android.py
       - name: Sync Capacitor
         run: npx cap sync android
       - name: Build debug APK
