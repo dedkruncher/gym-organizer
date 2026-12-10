@@ -25,6 +25,56 @@ if variables.exists():
         raise SystemExit("Could not locate minSdkVersion in android/variables.gradle")
     variables.write_text(content)
 
+
+# Register Health Connect onboarding and permission-rationale entry points.
+manifest = pathlib.Path("android/app/src/main/AndroidManifest.xml")
+xml = manifest.read_text()
+if "android.health.connect.action.SHOW_ONBOARDING" not in xml:
+    app_tag = xml.find("<application")
+    app_end = xml.find(">", app_tag)
+    aliases = """
+        <activity-alias
+            android:name=".HealthConnectLegacyOnboarding"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:permission="com.google.android.apps.healthdata.permission.START_ONBOARDING">
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_ONBOARDING" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".HealthConnectOnboarding"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:permission="android.permission.health.START_ONBOARDING">
+            <intent-filter>
+                <action android:name="android.health.connect.action.SHOW_ONBOARDING" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".HealthConnectPermissionRationale"
+            android:targetActivity=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".HealthConnectPermissionUsage"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
+"""
+    if app_tag < 0 or app_end < 0:
+        raise SystemExit("Could not locate application tag in AndroidManifest.xml")
+    xml = xml[:app_end+1] + aliases + xml[app_end+1:]
+    manifest.write_text(xml)
+
 # Apply the same orange biceps mark to the native Android launcher icon.
 res = pathlib.Path("android/app/src/main/res")
 adaptive = res / "mipmap-anydpi-v26"
