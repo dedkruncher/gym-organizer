@@ -12,7 +12,8 @@ permissions = """    <uses-permission android:name="android.permission.health.RE
 """
 if "android.permission.health.READ_STEPS" not in s:
     s = s.replace("<manifest ", "<manifest ", 1)
-    end = s.find(">")
+    manifest_start = s.find("<manifest")
+    end = s.find(">", manifest_start)
     s = s[:end+1] + "\n" + permissions + s[end+1:]
     p.write_text(s)
 print("Health Connect manifest permissions configured")
