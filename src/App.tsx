@@ -30,6 +30,10 @@ export default function App(){
  const [selectedIds,setSelectedIds]=useState<string[]>([]);
  const [tipQuery,setTipQuery]=useState('');
  const [tipTopic,setTipTopic]=useState<string|null>(null);
+ const [tipResults,setTipResults]=useState<FeedItem[]>([]);
+ const [tipLoading,setTipLoading]=useState(false);
+ const [tipError,setTipError]=useState('');
+ const [tipSearched,setTipSearched]=useState(false);
  const [exName,setExName]=useState('');
  const [muscle,setMuscle]=useState('Грудь');
  const [sets,setSets]=useState('3');
@@ -152,7 +156,23 @@ export default function App(){
  {key:'Трицепс',title:'Тренировка трицепса',intro:'Трицепс участвует во всех жимовых движениях. Для отдельной работы подойдут разгибания на блоке и варианты разгибаний с умеренной нагрузкой.',items:[['Разгибание рук на блоке','3×10–15','Зафиксируй локти возле корпуса, двигай предплечьями без раскачки.'],['Разгибание руки с гантелью','2×10–12','Используй лёгкий вес и комфортную амплитуду, не прогибай поясницу.'],['Узкий жим в тренажёре','2–3×8–12','Не своди локти насильно и не продолжай при боли в запястьях или плечах.']],safety:['Начинай с лёгкой нагрузки и плавного темпа.','Не фиксируй локоть резким ударом в конце разгибания.','Если упражнение вызывает боль в локте, замени его и оцени причину.'],sources:[['Mayo Clinic — техника силовых упражнений','https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842'],['Healthdirect — силовые тренировки для начинающих','https://www.healthdirect.gov.au/healthy-living/physical-activity/strength-training-for-beginners']]}
  ];
  const selectedTip=tipLibrary.find(t=>t.key===tipTopic);
- const searchTips=()=>{const q=tipQuery.trim().toLocaleLowerCase('ru');const match=tipLibrary.find(t=>t.key.toLocaleLowerCase('ru')===q)||tipLibrary.find(t=>t.key.toLocaleLowerCase('ru').includes(q)||q.includes(t.key.toLocaleLowerCase('ru')));setTipTopic(match?.key||null)};
+ const searchTips=async()=>{
+ const query=tipQuery.trim();if(!query)return;
+ setTipTopic(null);setTipSearched(true);setTipLoading(true);setTipError('');setTipResults([]);
+ const trusted='(site:nhs.uk OR site:mayoclinic.org OR site:healthdirect.gov.au OR site:medlineplus.gov OR site:clevelandclinic.org OR site:who.int OR site:cdc.gov OR site:acsm.org OR site:orthoinfo.aaos.org OR site:nice.org.uk)';
+ const rss='https://news.google.com/rss/search?q='+encodeURIComponent(query+' '+trusted)+'&hl=ru&gl=RU&ceid=RU:ru';
+ const clean=(value:string)=>value.replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/\\s+/g,' ').trim().slice(0,500);
+ try{
+  let items:FeedItem[]=[];
+  try{const response=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss),{cache:'no-store'});if(!response.ok)throw new Error('RSS unavailable');const payload=await response.json();if(payload.status==='ok'&&Array.isArray(payload.items))items=payload.items.map((item:any)=>({title:String(item.title||'Без заголовка'),link:String(item.link||''),pubDate:String(item.pubDate||''),description:clean(String(item.description||'')),author:String(item.author||'Проверяемый медицинский источник')}));}catch{}
+  if(!items.length){const response=await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent(rss),{cache:'no-store'});if(!response.ok)throw new Error('Не удалось получить результаты поиска.');const xml=new DOMParser().parseFromString(await response.text(),'text/xml');if(xml.querySelector('parsererror'))throw new Error('Источник вернул некорректный RSS.');items=Array.from(xml.querySelectorAll('item')).map(node=>({title:node.querySelector('title')?.textContent||'Без заголовка',link:node.querySelector('link')?.textContent||'',pubDate:node.querySelector('pubDate')?.textContent||'',description:clean(node.querySelector('description')?.textContent||''),author:node.querySelector('source')?.textContent||'Медицинский источник'}));}
+  const trustedItems=items.filter(item=>/nhs|mayo clinic|healthdirect|medlineplus|cleveland clinic|world health organization|\bwho\b|\bcdc\b|american college of sports medicine|aaos|nice/i.test(item.title+' '+item.author+' '+item.link));
+  const result=trustedItems.length?trustedItems:items;
+  if(!result.length)throw new Error('По этому запросу пока нет материалов. Попробуй сформулировать иначе.');
+  setTipResults(result.slice(0,12));
+ }catch(error){setTipError(error instanceof Error?error.message:'Ошибка поиска. Проверь интернет и попробуй снова.');}
+ finally{setTipLoading(false)}
+};
  const monthDays=useMemo(()=>{const y=month.getFullYear(),m=month.getMonth(),first=new Date(y,m,1).getDay(),offset=(first+6)%7,total=new Date(y,m+1,0).getDate();return [...Array(offset).fill(null),...Array.from({length:total},(_,i)=>i+1)]},[month]);
  const nav:[Tab,string,any][]=[['programs','Планы',Dumbbell],['exercises','Упражнения',Activity],['calendar','Календарь',CalendarDays],['tips','Советы',Lightbulb],['news','Лента',Newspaper],['health','Здоровье',HeartPulse]];
  return <div className="app-shell">
