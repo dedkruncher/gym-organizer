@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Dumbbell, CalendarDays, Newspaper, Lightbulb, Plus, ChevronLeft, ChevronRight, Trophy, X, Check, Flame, Activity, BookOpen, Clock3, Trash2, Pencil, Play, Target, HeartPulse, Footprints, RefreshCw, ExternalLink, FlameKindling } from 'lucide-react';
+import { Dumbbell, CalendarDays, Newspaper, Lightbulb, Plus, ChevronLeft, ChevronRight, Trophy, X, Check, Flame, Activity, BookOpen, Clock3, Trash2, Pencil, Play, Target, HeartPulse, Footprints, RefreshCw, ExternalLink } from 'lucide-react';
 import { HealthConnect } from 'capacitor-health-connect';
 
 type Exercise={id:string;name:string;muscle:string;sets:number;reps:string;weight:number;record:number;unit:string};
