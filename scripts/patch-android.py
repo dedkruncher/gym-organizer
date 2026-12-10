@@ -18,6 +18,11 @@ if "android.permission.health.READ_STEPS" not in s:
     end = s.find(">", manifest_start)
     s = s[:end+1] + "\n" + permissions + s[end+1:]
     p.write_text(s)
+
+if "android.permission.health.READ_SLEEP" not in s:
+    s = s.replace("</manifest>", '    <uses-permission android:name="android.permission.health.READ_SLEEP" />\n</manifest>')
+    p.write_text(s)
+
 variables = pathlib.Path("android/variables.gradle")
 if variables.exists():
     content = variables.read_text()
