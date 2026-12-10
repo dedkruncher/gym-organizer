@@ -1,0 +1,1 @@
+import type { CapacitorConfig } from '@capacitor/cli'; const config:CapacitorConfig={appId:'com.gymorganizer.app',appName:'GYM Organizer',webDir:'dist'}; export default config;
