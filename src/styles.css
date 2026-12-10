@@ -50,3 +50,32 @@
 .workout-exercise-details .primary{grid-column:1/-1;margin:4px 0 0}
 .finish-workout{border-style:solid;margin:13px 0 0}
 @media(min-width:600px){.workout-backdrop{align-items:center}.workout-modal{border-radius:22px;max-width:520px}}
+
+
+/* Ordered exercise selection */
+.order-list{margin:14px 0;padding:13px;background:#080808;border:1px solid #ff861f;border-radius:12px;display:flex;flex-direction:column;gap:8px}
+.order-list> b{font-size:12px;color:#ff9a24;letter-spacing:.7px;text-transform:uppercase;margin-bottom:3px}
+.order-item{display:flex;align-items:center;gap:9px;min-height:38px;padding:7px 8px;background:#111;border-radius:8px}
+.order-item>b{font-size:12px;flex:1}
+.order-item>div{display:flex;gap:5px}
+.order-item .tiny{width:30px;height:30px;border:1px solid #393939;color:#ff9a24;font-size:17px}
+.order-item .tiny:disabled{opacity:.25}
+.order-number{display:grid;place-items:center;width:23px;height:23px;flex:0 0 23px;border-radius:7px;background:#ff861f;color:#080808;font-size:11px;font-weight:900}
+/* Searchable, source-linked exercise guidance */
+.tip-search{display:flex;gap:8px;align-items:center;margin:16px 0 10px}
+.tip-search .field{flex:1;min-width:0;margin:0}
+.tip-search .primary{min-height:44px;padding:0 17px}
+.tip-chips{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 17px}
+.tip-chips .muscle-chip{cursor:pointer;border:1px solid #343434;background:#0a0a0a;color:#ff9a24}
+.tip-chips .muscle-chip.selected{background:#ff861f;color:#050505;border-color:#ff861f}
+.tip-result h3{margin:18px 0 9px;font-size:14px;color:#ff9a24}
+.tip-exercise-list{display:flex;flex-direction:column;gap:8px}
+.tip-exercise-list article{padding:12px;background:#050505;border:1px solid #252525;border-radius:10px}
+.tip-exercise-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.tip-exercise-head b{font-size:12px}
+.tip-exercise-head span{white-space:nowrap;color:#ff9a24;font-size:10px;font-weight:800}
+.tip-exercise-list article p{font-size:12px;line-height:1.55;margin:7px 0 0;color:#ddd}
+.tip-sources{display:flex;flex-direction:column;gap:9px;padding-top:13px;margin-top:16px;border-top:1px solid #333}
+.tip-sources>b{font-size:12px;color:#ff9a24;text-transform:uppercase;letter-spacing:.6px}
+.tip-sources a{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#eee;font-size:11px;text-decoration:none}
+.tip-sources a svg{color:#ff9a24;flex:0 0 auto}
