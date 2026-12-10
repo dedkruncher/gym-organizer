@@ -1,0 +1,72 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Dumbbell, CalendarDays, Newspaper, Lightbulb, Plus, ChevronLeft, ChevronRight, Trophy, X, Check, Flame, Activity, BookOpen, Clock3, Trash2, Pencil, Play, Target } from 'lucide-react';
+
+type Exercise={id:string;name:string;muscle:string;sets:number;reps:string;weight:number;record:number;unit:string};
+type Program={id:string;name:string;days:string;exercises:Exercise[]};
+type Mark='done'|'missed';
+type Tab='programs'|'exercises'|'calendar'|'tips'|'news';
+const uid=()=>Math.random().toString(36).slice(2,10);
+const initialExercises:Exercise[]=[
+{id:'e1',name:'Жим лёжа',muscle:'Грудь',sets:4,reps:'8–10',weight:60,record:80,unit:'кг'},
+{id:'e2',name:'Приседания со штангой',muscle:'Ноги',sets:4,reps:'8–10',weight:70,record:100,unit:'кг'},
+{id:'e3',name:'Тяга верхнего блока',muscle:'Спина',sets:3,reps:'10–12',weight:45,record:55,unit:'кг'},
+{id:'e4',name:'Жим гантелей сидя',muscle:'Плечи',sets:3,reps:'10–12',weight:16,record:20,unit:'кг'},
+{id:'e5',name:'Сгибание рук на бицепс',muscle:'Бицепс',sets:3,reps:'12',weight:12,record:16,unit:'кг'}];
+const starter:Program[]=[{id:'p1',name:'Тренировка A — верх тела',days:'Понедельник',exercises:initialExercises.slice(0,3)},{id:'p2',name:'Тренировка B — низ и плечи',days:'Четверг',exercises:initialExercises.slice(1,2).concat(initialExercises.slice(3))}];
+const read=<T,>(key:string,fallback:T):T=>{try{const v=localStorage.getItem(key);return v?JSON.parse(v):fallback}catch{return fallback}};
+const fmt=(n:number)=>new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric'}).format(new Date(n));
+export default function App(){
+ const [tab,setTab]=useState<Tab>('programs');
+ const [programs,setPrograms]=useState<Program[]>(()=>read('gym-programs',starter));
+ const [library,setLibrary]=useState<Exercise[]>(()=>read('gym-exercises',initialExercises));
+ const [marks,setMarks]=useState<Record<string,Mark>>(()=>read('gym-marks',{}));
+ const [modal,setModal]=useState<'program'|'exercise'|null>(null);
+ const [editing,setEditing]=useState<string|null>(null);
+ const [programName,setProgramName]=useState('');
+ const [exName,setExName]=useState('');
+ const [muscle,setMuscle]=useState('Грудь');
+ const [sets,setSets]=useState('3');
+ const [reps,setReps]=useState('10');
+ const [weight,setWeight]=useState('20');
+ const [record,setRecord]=useState('20');
+ const [month,setMonth]=useState(()=>new Date(new Date().getFullYear(),new Date().getMonth(),1));
+ const [newsMode,setNewsMode]=useState<'news'|'research'>('news');
+ const [activeProgram,setActiveProgram]=useState('p1');
+ useEffect(()=>localStorage.setItem('gym-programs',JSON.stringify(programs)),[programs]);
+ useEffect(()=>localStorage.setItem('gym-exercises',JSON.stringify(library)),[library]);
+ useEffect(()=>localStorage.setItem('gym-marks',JSON.stringify(marks)),[marks]);
+ const today=new Date().toISOString().slice(0,10);
+ const done=Object.values(marks).filter(x=>x==='done').length;
+ const missed=Object.values(marks).filter(x=>x==='missed').length;
+ const active=programs.find(p=>p.id===activeProgram)||programs[0];
+ const openProgram=()=>{setEditing(null);setProgramName('');setModal('program')};
+ const saveProgram=()=>{if(!programName.trim())return;setPrograms(v=>[...v,{id:uid(),name:programName.trim(),days:'По плану',exercises:[]}]);setProgramName('');setModal(null)};
+ const openExercise=(e?:Exercise)=>{setEditing(e?.id||null);setExName(e?.name||'');setMuscle(e?.muscle||'Грудь');setSets(String(e?.sets||3));setReps(e?.reps||'10');setWeight(String(e?.weight||20));setRecord(String(e?.record||20));setModal('exercise')};
+ const saveExercise=()=>{if(!exName.trim())return;const item:Exercise={id:editing||uid(),name:exName.trim(),muscle,sets:Math.max(1,Number(sets)||1),reps:reps||'10',weight:Math.max(0,Number(weight)||0),record:Math.max(Number(weight)||0,Number(record)||0),unit:'кг'};setLibrary(v=>editing?v.map(x=>x.id===editing?item:x):[item,...v]);setPrograms(v=>v.map(p=>({...p,exercises:p.exercises.map(x=>x.id===editing?item:x)})));setModal(null)};
+ const changeWeight=(id:string,value:number)=>setLibrary(v=>v.map(x=>x.id===id?{...x,weight:value,record:Math.max(x.record,value)}:x));
+ const markDay=(date:string,status:Mark)=>setMarks(v=>({...v,[date]:v[date]===status?undefined:status}));
+ const monthDays=useMemo(()=>{const y=month.getFullYear(),m=month.getMonth(),first=new Date(y,m,1).getDay(),offset=(first+6)%7,total=new Date(y,m+1,0).getDate();return [...Array(offset).fill(null),...Array.from({length:total},(_,i)=>i+1)]},[month]);
+ const nav:[Tab,string,any][]=[['programs','Программы',Dumbbell],['exercises','Упражнения',Activity],['calendar','Календарь',CalendarDays],['tips','Советы',Lightbulb],['news','Медиа',Newspaper]];
+ return <div className="app-shell">
+  <header className="topbar"><div className="brand"><div className="brand-icon"><Dumbbell size={21}/></div><div><b>GYM <span>ORGANIZER</span></b><small>ТВОЙ ПРОГРЕСС — ТВОИ ПРАВИЛА</small></div></div><div className="avatar">GO</div></header>
+  <main>
+   {tab==='programs'&&<section>
+    <div className="eyebrow">ТРЕНИРОВОЧНЫЙ ПЛАН</div><h1>Твои программы<span className="lime">.</span></h1><p className="sub">Собери план и следи за прогрессом на каждой тренировке.</p>
+    <div className="hero-stats"><div><Flame/><b>{done}</b><small>ТРЕНИРОВОК</small></div><div><Target/><b>{programs.length}</b><small>ПРОГРАММ</small></div><div><Trophy/><b>{library.length}</b><small>УПРАЖНЕНИЙ</small></div></div>
+    <div className="section-head"><h2>Мои программы</h2><button className="icon-btn" onClick={openProgram}><Plus size={19}/></button></div>
+    {programs.length===0&&<div className="empty">Пока нет программ. Создай первую тренировку.</div>}
+    {programs.map(p=><article className={'program-card '+(activeProgram===p.id?'selected':'')} key={p.id} onClick={()=>setActiveProgram(p.id)}><div className="card-top"><span className="tag">ПРОГРАММА</span><button className="tiny" onClick={e=>{e.stopPropagation();setPrograms(v=>v.filter(x=>x.id!==p.id))}}><Trash2 size={15}/></button></div><h3>{p.name}</h3><p>{p.days} · {p.exercises.length} упражнений</p><div className="exercise-preview">{p.exercises.slice(0,3).map(e=><span key={e.id}>{e.name}</span>)}</div><button className="start-btn" onClick={e=>{e.stopPropagation();setActiveProgram(p.id);setTab('exercises')}}><Play size={15} fill="currentColor"/> Открыть тренировку</button></article>)}
+    <button className="outline-wide" onClick={openProgram}><Plus size={17}/> Добавить новую программу</button>
+    {active&&<div className="hint"><b>Выбрано:</b> {active.name}. Добавляй упражнения через каталог и позже назначай их в программу.</div>}
+   </section>}
+   {tab==='exercises'&&<section><div className="eyebrow">БАЗА ДВИЖЕНИЙ</div><h1>Упражнения<span className="lime">.</span></h1><p className="sub">Записывай рабочие веса и личные рекорды.</p><button className="primary wide" onClick={()=>openExercise()}><Plus size={17}/> Добавить упражнение</button>
+    <div className="exercise-list">{library.map(e=><article className="exercise-card" key={e.id}><div className="exercise-head"><div><span className="tag">{e.muscle.toUpperCase()}</span><h3>{e.name}</h3><small>{e.sets} подхода · {e.reps} повторений</small></div><button className="tiny" onClick={()=>openExercise(e)}><Pencil size={16}/></button></div><div className="weight-row"><label>Рабочий вес <b>{e.weight} кг</b></label><div className="weight-controls"><button onClick={()=>changeWeight(e.id,Math.max(0,e.weight-2.5))}>−</button><input aria-label="Рабочий вес" type="number" value={e.weight} onChange={ev=>changeWeight(e.id,Math.max(0,Number(ev.target.value)||0))}/><button onClick={()=>changeWeight(e.id,e.weight+2.5)}>+</button></div><div className="record"><Trophy size={15}/> Рекорд: <b>{e.record} кг</b></div></div></article>)}</div>
+   </section>}
+   {tab==='calendar'&&<section><div className="eyebrow">ДИСЦИПЛИНА РЕШАЕТ</div><h1>Календарь<span className="lime">.</span></h1><p className="sub">Отмечай каждый шаг — даже день отдыха.</p><div className="calendar-summary"><div><b>{done}</b><small>ПОСЕЩЕНИЙ</small></div><div><b>{missed}</b><small>ПРОПУСКОВ</small></div><div><b>{done+missed}</b><small>ОТМЕТОК</small></div></div><div className="calendar-card"><div className="month-head"><button className="icon-btn" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))}><ChevronLeft/></button><b>{fmt(month)}</b><button className="icon-btn" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1))}><ChevronRight/></button></div><div className="calendar-grid">{['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'].map(d=><span className="weekday" key={d}>{d}</span>)}{monthDays.map((d,i)=>{const key=d?new Date(month.getFullYear(),month.getMonth(),d).toISOString().slice(0,10):'blank'+i;const status=d?marks[key]:undefined;return <button key={key} disabled={!d} className={'day '+(status||'')+(key===today?' today':'')} onClick={()=>{if(d){const date=key;const current=marks[date];markDay(date,current==='done'?'missed':'done')}}}>{d||''}{status==='done'&&<Check size={12}/ >}{status==='missed'&&<X size={12}/>}</button>})}</div><div className="legend"><span><i className="dot done-dot"/> Был в зале</span><span><i className="dot miss-dot"/> Пропустил</span><span><i className="dot"/> Не отмечено</span></div></div><div className="hint">Нажми на дату, чтобы отметить посещение. Повторное нажатие переключит отметку на пропуск; ещё одно нажатие снимет её.</div></section>}
+   {tab==='tips'&&<section><div className="eyebrow">ИДЕИ ДЛЯ ТРЕНИРОВОК</div><h1>Рекомендации<span className="lime">.</span></h1><p className="sub">Подборка упражнений и подсказок по технике.</p><div className="feature-card"><span className="tag">БАЗОВОЕ УПРАЖНЕНИЕ</span><h2>Приседания со штангой</h2><p>Развивают квадрицепсы, ягодичные мышцы и мышцы корпуса.</p><ul><li>Стопы примерно на ширине плеч.</li><li>Сохраняй устойчивое положение корпуса.</li><li>Опускайся подконтрольно, без боли.</li></ul><span className="muscle-chip">Ноги · Ягодицы · Кор</span></div><div className="tip-grid"><article><Target/><b>Прогрессия нагрузки</b><p>Увеличивай вес постепенно, когда уверенно выполняешь заданные повторения с хорошей техникой.</p></article><article><Clock3/><b>Отдых между подходами</b><p>Для тяжёлых базовых движений часто требуется больше отдыха, чем для изолирующих упражнений.</p></article><article><Activity/><b>Разминка</b><p>Начинай с лёгкой общей разминки и разминочных подходов перед рабочим весом.</p></article><article><BookOpen/><b>Техника важнее веса</b><p>Не гонись за рекордом ценой контроля движения и безопасности.</p></article></div></section>}
+   {tab==='news'&&<section><div className="eyebrow">СПОРТ И НАУКА</div><h1>Медиа<span className="lime">.</span></h1><p className="sub">Материалы о тренировках, восстановлении и спортивной науке.</p><div className="segmented"><button className={newsMode==='news'?'active':''} onClick={()=>setNewsMode('news')}>Новости</button><button className={newsMode==='research'?'active':''} onClick={()=>setNewsMode('research')}>Исследования</button></div>{(newsMode==='news'?[['ТРЕНИРОВКИ','Как выстроить регулярный тренировочный график','Стабильный план помогает отслеживать нагрузку и не пытаться наверстать пропущенные занятия за один день.'],['ВОССТАНОВЛЕНИЕ','Почему дни отдыха — часть прогресса','Адаптация происходит не только во время тренировки: сон и восстановление помогают переносить нагрузку.'],['СИЛОВОЙ ТРЕНИНГ','Прогресс измеряется не только весом на штанге','Повторения, техника, амплитуда и самочувствие тоже показывают развитие.']]:[['НАУЧНЫЙ ОБЗОР','Объём тренировок и рост мышц','Подбирай недельный объём с учётом опыта, восстановления и реакции на нагрузку.'],['СПОРТИВНАЯ НАУКА','Белок и адаптация к силовым нагрузкам','Достаточное питание поддерживает восстановление; индивидуальные потребности различаются.'],['ФИЗИОЛОГИЯ','Сон как часть тренировочного процесса','Качество и продолжительность сна влияют на самочувствие и готовность к занятиям.']]).map((n,i)=><article className="media-card" key={n[1]}><div className="media-top"><span className="tag">{n[0]}</span><span>ОБЗОР</span></div><h3>{n[1]}</h3><p>{n[2]}</p><small>Редакционная подборка · GYM Organizer</small></article>)}<p className="disclaimer">Это стартовые информационные материалы, а не новостная лента в реальном времени. Подключение актуальных источников добавим следующим этапом.</p></section>}
+  </main>
+  <nav className="bottom-nav">{nav.map(([id,label,Icon])=><button key={id} className={tab===id?'active':''} onClick={()=>setTab(id)}><Icon size={20}/><span>{label}</span></button>)}</nav>
+  {modal&&<div className="modal-backdrop" onClick={()=>setModal(null)}><div className="modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><h2>{modal==='program'?'Новая программа':editing?'Изменить упражнение':'Новое упражнение'}</h2><button className="icon-btn" onClick={()=>setModal(null)}><X/></button></div>{modal==='program'?<><label>Название программы</label><input className="field" placeholder="Например, Верх тела" value={programName} onChange={e=>setProgramName(e.target.value)}/><button className="primary wide" onClick={saveProgram} disabled={!programName.trim()}>Создать программу</button></>:<><label>Название упражнения</label><input className="field" placeholder="Например, Жим лёжа" value={exName} onChange={e=>setExName(e.target.value)}/><label>Группа мышц</label><select className="field" value={muscle} onChange={e=>setMuscle(e.target.value)}>{['Грудь','Спина','Ноги','Плечи','Бицепс','Трицепс','Пресс','Предплечья','Всё тело'].map(x=><option key={x}>{x}</option>)}</select><div className="form-row"><div><label>Подходы</label><input className="field" type="number" min="1" value={sets} onChange={e=>setSets(e.target.value)}/></div><div><label>Повторения</label><input className="field" value={reps} onChange={e=>setReps(e.target.value)}/></div></div><div className="form-row"><div><label>Рабочий вес (кг)</label><input className="field" type="number" min="0" step=".5" value={weight} onChange={e=>setWeight(e.target.value)}/></div><div><label>Рекорд (кг)</label><input className="field" type="number" min="0" step=".5" value={record} onChange={e=>setRecord(e.target.value)}/></div></div><button className="primary wide" onClick={saveExercise} disabled={!exName.trim()}>{editing?'Сохранить изменения':'Добавить упражнение'}</button></>}</div></div>}
+ </div>
+}
