@@ -101,7 +101,7 @@ export default function App(){
     return;
    }
    setHealthStatus('Запрос разрешений…');
-   const permission=await HealthConnect.requestHealthPermissions({read:['Steps','HeartRateSeries','ActiveCaloriesBurned','Weight','RestingHeartRate'],write:[]});
+   const permission=await HealthConnect.requestHealthPermissions({read:['Steps','HeartRateSeries','ActiveCaloriesBurned','Weight','RestingHeartRate','SleepSession'] as any,write:[]});
    if(!permission.hasAllPermissions){setHealthStatus('Разрешения выданы частично');setHealthError('Разреши доступ к нужным показателям в окне Health Connect и попробуй обновить данные.');}
    else{setHealthStatus('Подключено через Health Connect');await refreshHealth();}
   }catch(error){setHealthStatus('Не подключено');setHealthError(error instanceof Error?error.message:'Не удалось подключиться к Health Connect.')}
@@ -116,7 +116,7 @@ export default function App(){
    if(!permissions.hasAllPermissions){setHealthStatus('Нужно выдать разрешения');setHealthError('Нажми «Подключить Samsung Health», чтобы выдать разрешения.');return}
    const start=new Date();start.setHours(0,0,0,0);const end=new Date();
    const range={type:'between' as const,startTime:start,endTime:end};
-   const [steps,calories,heart,resting,weights]=await Promise.all([
+   const [steps,calories,heart,resting,weights,sleep]=await Promise.all([
     HealthConnect.readRecords({type:'Steps',timeRangeFilter:range,pageSize:1000}),
     HealthConnect.readRecords({type:'ActiveCaloriesBurned',timeRangeFilter:range,pageSize:1000}),
     HealthConnect.readRecords({type:'HeartRateSeries',timeRangeFilter:range,pageSize:1000}),
@@ -128,7 +128,8 @@ export default function App(){
    const samples=heart.records.flatMap((r:any)=>r.samples||[]);
    const latestWeight=weights.records[0] as any;
    const weightKg=latestWeight?.weight?.unit==='gram'?latestWeight.weight.value/1000:latestWeight?.weight?.unit==='pound'?latestWeight.weight.value*0.453592:latestWeight?.weight?.value??null;
-   setHealthData({steps:stepCount,calories:Math.round(kcal),heart:samples.length?Math.round(samples.reduce((sum:number,x:any)=>sum+x.beatsPerMinute,0)/samples.length):0,resting:(resting.records[0] as any)?.beatsPerMinute||0,weight:weightKg,updated:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})});
+   const sleepMinutes=sleep.records.reduce((sum:number,r:any)=>sum+Math.max(0,(new Date(r.endTime).getTime()-new Date(r.startTime).getTime())/60000),0);
+    setHealthData({steps:stepCount,calories:Math.round(kcal),heart:samples.length?Math.round(samples.reduce((sum:number,x:any)=>sum+x.beatsPerMinute,0)/samples.length):0,resting:(resting.records[0] as any)?.beatsPerMinute||0,weight:weightKg,sleepMinutes:Math.round(sleepMinutes),updated:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})});
    setHealthStatus('Подключено через Health Connect');
   }catch(error){setHealthError(error instanceof Error?error.message:'Не удалось прочитать данные. Проверь разрешения.')}
   finally{setHealthLoading(false)}
