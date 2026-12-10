@@ -20,7 +20,7 @@ if "android.permission.health.READ_STEPS" not in s:
 variables = pathlib.Path("android/variables.gradle")
 if variables.exists():
     content = variables.read_text()
-    content, count = re.subn(r"minSdkVersion\\s*=\\s*\\d+", "minSdkVersion = 26", content, count=1)
+    content, count = re.subn(r"minSdkVersion\s*=\s*\d+", "minSdkVersion = 26", content, count=1)
     if count == 0:
         raise SystemExit("Could not locate minSdkVersion in android/variables.gradle")
     variables.write_text(content)
