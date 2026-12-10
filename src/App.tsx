@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Dumbbell, CalendarDays, Newspaper, Lightbulb, Plus, ChevronLeft, ChevronRight, Trophy, X, Check, Flame, Activity, BookOpen, Clock3, Trash2, Pencil, Play, Target } from 'lucide-react';
+import { Dumbbell, CalendarDays, Newspaper, Lightbulb, Plus, ChevronLeft, ChevronRight, Trophy, X, Check, Flame, Activity, BookOpen, Clock3, Trash2, Pencil, Play, Target, HeartPulse, Footprints, RefreshCw, ExternalLink, FlameKindling } from 'lucide-react';
+import { HealthConnect } from 'capacitor-health-connect';
 
 type Exercise={id:string;name:string;muscle:string;sets:number;reps:string;weight:number;record:number;unit:string};
 type Program={id:string;name:string;days:string;exercises:Exercise[]};
 type Mark='done'|'missed';
-type Tab='programs'|'exercises'|'calendar'|'tips'|'news';
+type Tab='programs'|'exercises'|'calendar'|'tips'|'news'|'health';
+type FeedItem={title:string;link:string;pubDate:string;description:string;author?:string};
 const uid=()=>Math.random().toString(36).slice(2,10);
 const initialExercises:Exercise[]=[
 {id:'e1',name:'Жим лёжа',muscle:'Грудь',sets:4,reps:'8–10',weight:60,record:80,unit:'кг'},
@@ -34,6 +36,13 @@ export default function App(){
  const [month,setMonth]=useState(()=>new Date(new Date().getFullYear(),new Date().getMonth(),1));
  const [newsMode,setNewsMode]=useState<'news'|'research'>('news');
  const [activeProgram,setActiveProgram]=useState('p1');
+ const [feedItems,setFeedItems]=useState<FeedItem[]>([]);
+ const [feedLoading,setFeedLoading]=useState(false);
+ const [feedError,setFeedError]=useState('');
+ const [healthLoading,setHealthLoading]=useState(false);
+ const [healthStatus,setHealthStatus]=useState('Не подключено');
+ const [healthError,setHealthError]=useState('');
+ const [healthData,setHealthData]=useState<{steps:number;calories:number;heart:number;resting:number;weight:number|null;updated:string}|null>(null);
  useEffect(()=>localStorage.setItem('gym-programs',JSON.stringify(programs)),[programs]);
  useEffect(()=>localStorage.setItem('gym-exercises',JSON.stringify(library)),[library]);
  useEffect(()=>localStorage.setItem('gym-marks',JSON.stringify(marks)),[marks]);
@@ -48,10 +57,66 @@ export default function App(){
  const saveExercise=()=>{if(!exName.trim())return;const item:Exercise={id:editing||uid(),name:exName.trim(),muscle,sets:Math.max(1,Number(sets)||1),reps:reps||'10',weight:Math.max(0,Number(weight)||0),record:Math.max(Number(weight)||0,Number(record)||0),unit:'кг'};setLibrary(v=>editing?v.map(x=>x.id===editing?item:x):[item,...v]);setPrograms(v=>v.map(p=>({...p,exercises:p.exercises.map(x=>x.id===editing?item:x)})));setModal(null)};
  const changeWeight=(id:string,value:number)=>setLibrary(v=>v.map(x=>x.id===id?{...x,weight:value,record:Math.max(x.record,value)}:x));
  const markDay=(date:string,status:Mark|undefined)=>setMarks(v=>({...v,[date]:status}));
+ const loadFeed=async()=>{
+  setFeedLoading(true);setFeedError('');
+  try{
+   const query=newsMode==='news'?'силовые тренировки фитнес спорт when:7d':'strength training exercise science research when:30d';
+   const rss='https://news.google.com/rss/search?q='+encodeURIComponent(query)+(newsMode==='news'?'&hl=ru&gl=RU&ceid=RU:ru':'&hl=en-US&gl=US&ceid=US:en');
+   const response=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss),{cache:'no-store'});
+   if(!response.ok)throw new Error('Сервис ленты временно недоступен.');
+   const payload=await response.json();
+   if(payload.status!=='ok'||!Array.isArray(payload.items))throw new Error('Не удалось получить материалы.');
+   setFeedItems(payload.items.slice(0,20).map((item:any)=>({title:String(item.title||'Без заголовка'),link:String(item.link||''),pubDate:String(item.pubDate||''),description:String(item.description||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').trim().slice(0,360),author:String(item.author||'')})));
+  }catch(error){setFeedError(error instanceof Error?error.message:'Ошибка загрузки ленты.');setFeedItems([])}
+  finally{setFeedLoading(false)}
+ };
+ useEffect(()=>{if(tab==='news')void loadFeed()},[tab,newsMode]);
+ const connectHealth=async()=>{
+  setHealthLoading(true);setHealthError('');
+  try{
+   const availability=await HealthConnect.checkAvailability();
+   if(availability.availability!=='Available'){
+    setHealthStatus(availability.availability==='NotInstalled'?'Health Connect не установлен':'Health Connect недоступен на устройстве');
+    setHealthError('Установи или включи Health Connect. В Samsung Health также включи синхронизацию с Health Connect.');
+    return;
+   }
+   setHealthStatus('Запрос разрешений…');
+   const permission=await HealthConnect.requestHealthPermissions({read:['Steps','HeartRateSeries','ActiveCaloriesBurned','Weight','RestingHeartRate'],write:[]});
+   if(!permission.hasAllPermissions){setHealthStatus('Разрешения выданы частично');setHealthError('Разреши доступ к нужным показателям в окне Health Connect и попробуй обновить данные.');}
+   else{setHealthStatus('Подключено через Health Connect');await refreshHealth();}
+  }catch(error){setHealthStatus('Не подключено');setHealthError(error instanceof Error?error.message:'Не удалось подключиться к Health Connect.')}
+  finally{setHealthLoading(false)}
+ };
+ const refreshHealth=async()=>{
+  setHealthLoading(true);setHealthError('');
+  try{
+   const availability=await HealthConnect.checkAvailability();
+   if(availability.availability!=='Available'){setHealthStatus('Health Connect недоступен');setHealthError('Проверь, установлен ли Health Connect на телефоне.');return}
+   const permissions=await HealthConnect.checkHealthPermissions({read:['Steps','HeartRateSeries','ActiveCaloriesBurned','Weight','RestingHeartRate'],write:[]});
+   if(!permissions.hasAllPermissions){setHealthStatus('Нужно выдать разрешения');setHealthError('Нажми «Подключить Samsung Health», чтобы выдать разрешения.');return}
+   const start=new Date();start.setHours(0,0,0,0);const end=new Date();
+   const range={type:'between' as const,startTime:start,endTime:end};
+   const [steps,calories,heart,resting,weights]=await Promise.all([
+    HealthConnect.readRecords({type:'Steps',timeRangeFilter:range,pageSize:1000}),
+    HealthConnect.readRecords({type:'ActiveCaloriesBurned',timeRangeFilter:range,pageSize:1000}),
+    HealthConnect.readRecords({type:'HeartRateSeries',timeRangeFilter:range,pageSize:1000}),
+    HealthConnect.readRecords({type:'RestingHeartRate',timeRangeFilter:range,pageSize:1000}),
+    HealthConnect.readRecords({type:'Weight',timeRangeFilter:{type:'before',time:end},pageSize:1,ascendingOrder:false})
+   ]);
+   const stepCount=steps.records.reduce((sum:any,r:any)=>sum+(r.count||0),0);
+   const kcal=calories.records.reduce((sum:any,r:any)=>sum+(r.energy?.unit==='calories'?r.energy.value/1000:r.energy?.unit==='kilojoules'?r.energy.value/4.184:r.energy?.value||0),0);
+   const samples=heart.records.flatMap((r:any)=>r.samples||[]);
+   const latestWeight=weights.records[0] as any;
+   const weightKg=latestWeight?.weight?.unit==='gram'?latestWeight.weight.value/1000:latestWeight?.weight?.unit==='pound'?latestWeight.weight.value*0.453592:latestWeight?.weight?.value??null;
+   setHealthData({steps:stepCount,calories:Math.round(kcal),heart:samples.length?Math.round(samples.reduce((sum:number,x:any)=>sum+x.beatsPerMinute,0)/samples.length):0,resting:(resting.records[0] as any)?.beatsPerMinute||0,weight:weightKg,updated:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})});
+   setHealthStatus('Подключено через Health Connect');
+  }catch(error){setHealthError(error instanceof Error?error.message:'Не удалось прочитать данные. Проверь разрешения.')}
+  finally{setHealthLoading(false)}
+ };
  const monthDays=useMemo(()=>{const y=month.getFullYear(),m=month.getMonth(),first=new Date(y,m,1).getDay(),offset=(first+6)%7,total=new Date(y,m+1,0).getDate();return [...Array(offset).fill(null),...Array.from({length:total},(_,i)=>i+1)]},[month]);
- const nav:[Tab,string,any][]=[['programs','Программы',Dumbbell],['exercises','Упражнения',Activity],['calendar','Календарь',CalendarDays],['tips','Советы',Lightbulb],['news','Медиа',Newspaper]];
+ const nav:[Tab,string,any][]=[['programs','Планы',Dumbbell],['exercises','Упражнения',Activity],['calendar','Календарь',CalendarDays],['tips','Советы',Lightbulb],['news','Лента',Newspaper],['health','Здоровье',HeartPulse]];
  return <div className="app-shell">
-  <header className="topbar"><div className="brand"><div className="brand-icon"><Dumbbell size={21}/></div><div><b>GYM <span>ORGANIZER</span></b><small>ТВОЙ ПРОГРЕСС — ТВОИ ПРАВИЛА</small></div></div><div className="avatar">GO</div></header>
+  <header className="topbar"><div className="brand"><div className="brand-icon"><img src="./gym.svg" alt=""/></div><div><b>GYM <span>ORGANIZER</span></b><small>ТВОЙ ПРОГРЕСС — ТВОИ ПРАВИЛА</small></div></div><div className="avatar">GO</div></header>
   <main>
    {tab==='programs'&&<section>
     <div className="eyebrow">ТРЕНИРОВОЧНЫЙ ПЛАН</div><h1>Твои программы<span className="lime">.</span></h1><p className="sub">Собери план и следи за прогрессом на каждой тренировке.</p>
@@ -67,7 +132,8 @@ export default function App(){
    </section>}
    {tab==='calendar'&&<section><div className="eyebrow">ДИСЦИПЛИНА РЕШАЕТ</div><h1>Календарь<span className="lime">.</span></h1><p className="sub">Отмечай каждый шаг — даже день отдыха.</p><div className="calendar-summary"><div><b>{done}</b><small>ПОСЕЩЕНИЙ</small></div><div><b>{missed}</b><small>ПРОПУСКОВ</small></div><div><b>{done+missed}</b><small>ОТМЕТОК</small></div></div><div className="calendar-card"><div className="month-head"><button className="icon-btn" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))}><ChevronLeft/></button><b>{fmt(month)}</b><button className="icon-btn" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1))}><ChevronRight/></button></div><div className="calendar-grid">{['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'].map(d=><span className="weekday" key={d}>{d}</span>)}{monthDays.map((d,i)=>{const key=d?localKey(new Date(month.getFullYear(),month.getMonth(),d)):'blank'+i;const status=d?marks[key]:undefined;return <button key={key} disabled={!d} className={'day '+(status||'')+(key===today?' today':'')} onClick={()=>{if(d){const date=key;const current=marks[date];markDay(date,current==='done'?'missed':current==='missed'?undefined:'done')}}}>{d||''}{status==='done'&&<Check size={12}/>}{status==='missed'&&<X size={12}/>}</button>})}</div><div className="legend"><span><i className="dot done-dot"/> Был в зале</span><span><i className="dot miss-dot"/> Пропустил</span><span><i className="dot"/> Не отмечено</span></div></div><div className="hint">Нажми на дату, чтобы отметить посещение. Повторное нажатие переключит отметку на пропуск; ещё одно нажатие снимет её.</div></section>}
    {tab==='tips'&&<section><div className="eyebrow">ИДЕИ ДЛЯ ТРЕНИРОВОК</div><h1>Рекомендации<span className="lime">.</span></h1><p className="sub">Подборка упражнений и подсказок по технике.</p><div className="feature-card"><span className="tag">БАЗОВОЕ УПРАЖНЕНИЕ</span><h2>Приседания со штангой</h2><p>Развивают квадрицепсы, ягодичные мышцы и мышцы корпуса.</p><ul><li>Стопы примерно на ширине плеч.</li><li>Сохраняй устойчивое положение корпуса.</li><li>Опускайся подконтрольно, без боли.</li></ul><span className="muscle-chip">Ноги · Ягодицы · Кор</span></div><div className="tip-grid"><article><Target/><b>Прогрессия нагрузки</b><p>Увеличивай вес постепенно, когда уверенно выполняешь заданные повторения с хорошей техникой.</p></article><article><Clock3/><b>Отдых между подходами</b><p>Для тяжёлых базовых движений часто требуется больше отдыха, чем для изолирующих упражнений.</p></article><article><Activity/><b>Разминка</b><p>Начинай с лёгкой общей разминки и разминочных подходов перед рабочим весом.</p></article><article><BookOpen/><b>Техника важнее веса</b><p>Не гонись за рекордом ценой контроля движения и безопасности.</p></article></div></section>}
-   {tab==='news'&&<section><div className="eyebrow">СПОРТ И НАУКА</div><h1>Медиа<span className="lime">.</span></h1><p className="sub">Материалы о тренировках, восстановлении и спортивной науке.</p><div className="segmented"><button className={newsMode==='news'?'active':''} onClick={()=>setNewsMode('news')}>Новости</button><button className={newsMode==='research'?'active':''} onClick={()=>setNewsMode('research')}>Исследования</button></div>{(newsMode==='news'?[['ТРЕНИРОВКИ','Как выстроить регулярный тренировочный график','Стабильный план помогает отслеживать нагрузку и не пытаться наверстать пропущенные занятия за один день.'],['ВОССТАНОВЛЕНИЕ','Почему дни отдыха — часть прогресса','Адаптация происходит не только во время тренировки: сон и восстановление помогают переносить нагрузку.'],['СИЛОВОЙ ТРЕНИНГ','Прогресс измеряется не только весом на штанге','Повторения, техника, амплитуда и самочувствие тоже показывают развитие.']]:[['НАУЧНЫЙ ОБЗОР','Объём тренировок и рост мышц','Подбирай недельный объём с учётом опыта, восстановления и реакции на нагрузку.'],['СПОРТИВНАЯ НАУКА','Белок и адаптация к силовым нагрузкам','Достаточное питание поддерживает восстановление; индивидуальные потребности различаются.'],['ФИЗИОЛОГИЯ','Сон как часть тренировочного процесса','Качество и продолжительность сна влияют на самочувствие и готовность к занятиям.']]).map((n,i)=><article className="media-card" key={n[1]}><div className="media-top"><span className="tag">{n[0]}</span><span>ОБЗОР</span></div><h3>{n[1]}</h3><p>{n[2]}</p><small>Редакционная подборка · GYM Organizer</small></article>)}<p className="disclaimer">Это стартовые информационные материалы, а не новостная лента в реальном времени. Подключение актуальных источников добавим следующим этапом.</p></section>}
+   {tab==='news'&&<section><div className="eyebrow">СПОРТ И НАУКА · RSS</div><h1>Лента<span className="lime">.</span></h1><p className="sub">Свежие публикации из открытых RSS-источников. Нажми на материал, чтобы открыть оригинал.</p><div className="segmented"><button className={newsMode==='news'?'active':''} onClick={()=>setNewsMode('news')}>Новости</button><button className={newsMode==='research'?'active':''} onClick={()=>setNewsMode('research')}>Исследования</button></div><button className="outline-wide refresh-feed" onClick={()=>void loadFeed()} disabled={feedLoading}><RefreshCw size={15} className={feedLoading?'spin':''}/>{feedLoading?'Обновляем…':'Обновить ленту'}</button>{feedLoading&&<div className="empty">Загружаем свежие публикации…</div>}{feedError&&<div className="hint error-hint">{feedError} Проверь подключение к интернету и попробуй ещё раз.</div>}{!feedLoading&&!feedError&&feedItems.map((item,i)=><article className="media-card" key={item.link||i}><div className="media-top"><span className="tag">{newsMode==='news'?'НОВОСТЬ':'ИССЛЕДОВАНИЕ'}</span><span>{item.pubDate?new Date(item.pubDate).toLocaleDateString('ru-RU'):''}</span></div><h3>{item.title}</h3>{item.description&&<p>{item.description}</p>}<small>{item.author||'Google News RSS'}</small>{item.link&&<a className="article-link" href={item.link} target="_blank" rel="noreferrer">Читать источник <ExternalLink size={13}/></a>}</article>)}{!feedLoading&&!feedError&&!feedItems.length&&<div className="empty">Пока нет публикаций. Нажми «Обновить ленту».</div>}<p className="disclaimer">Заголовки и ссылки загружаются из RSS. Полный текст и доступность публикаций зависят от сайта-источника.</p></section>}
+   {tab==='health'&&<section><div className="eyebrow">СИНХРОНИЗАЦИЯ АКТИВНОСТИ</div><h1>Samsung Health<span className="lime">.</span></h1><p className="sub">Данные Samsung Health через Android Health Connect. Доступ открывается только после твоего разрешения.</p><div className="health-connect-card"><div className="health-brand"><div className="health-logo"><HeartPulse size={22}/></div><div><b>Samsung Health</b><small>{healthStatus}</small></div><span className={'status-dot '+(healthData?'connected':'')}/></div><p>В Samsung Health включи подключение к Health Connect и разреши GYM Organizer читать выбранные показатели.</p><button className="primary wide" onClick={()=>void connectHealth()} disabled={healthLoading}><HeartPulse size={17}/>{healthLoading?'Подключаем…':'Подключить Samsung Health'}</button><button className="outline-wide" onClick={()=>void refreshHealth()} disabled={healthLoading}><RefreshCw size={15}/>{healthLoading?'Загрузка…':'Обновить показатели'}</button>{healthError&&<div className="hint error-hint">{healthError}</div>}</div><div className="section-head"><h2>Сегодня</h2><span className="health-updated">{healthData?'Обновлено в '+healthData.updated:'Нет синхронизации'}</span></div><div className="health-grid"><article className="health-metric"><Footprints/><b>{healthData?healthData.steps.toLocaleString('ru-RU'):'—'}</b><small>ШАГОВ</small></article><article className="health-metric"><Flame/><b>{healthData?healthData.calories.toLocaleString('ru-RU'):'—'}</b><small>АКТИВНЫЕ ККАЛ</small></article><article className="health-metric"><HeartPulse/><b>{healthData?.heart?healthData.heart+' уд/мин':'—'}</b><small>СРЕДНИЙ ПУЛЬС</small></article><article className="health-metric"><Activity/><b>{healthData?.resting?healthData.resting+' уд/мин':'—'}</b><small>ПУЛЬС ПОКОЯ</small></article></div><article className="health-metric weight-metric"><Target/><div><b>{healthData?.weight?healthData.weight.toFixed(1)+' кг':'—'}</b><small>ПОСЛЕДНИЙ ЗАПИСАННЫЙ ВЕС</small></div></article><div className="hint health-note">Показатели появляются, если Samsung Health передаёт их в Health Connect и ты выдал разрешения. В текущей интеграции доступны шаги, активные калории, пульс и вес. Сон и история тренировок добавим отдельным этапом.</div><button className="text-action" onClick={()=>HealthConnect.openHealthConnectSetting().catch(()=>setHealthError('Не удалось открыть настройки Health Connect.'))}>Открыть настройки Health Connect <ExternalLink size={13}/></button></section>}
   </main>
   <nav className="bottom-nav">{nav.map(([id,label,Icon])=><button key={id} className={tab===id?'active':''} onClick={()=>setTab(id)}><Icon size={20}/><span>{label}</span></button>)}</nav>
   {modal&&<div className="modal-backdrop" onClick={()=>setModal(null)}><div className="modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><h2>{modal==='program'?'Новая программа':editing?'Изменить упражнение':'Новое упражнение'}</h2><button className="icon-btn" onClick={()=>setModal(null)}><X/></button></div>{modal==='program'?<><label>Название программы</label><input className="field" placeholder="Например, Верх тела" value={programName} onChange={e=>setProgramName(e.target.value)}/><label>Упражнения в программе</label><div className="pick-list">{library.map(ex=><label className="pick-item" key={ex.id}><input type="checkbox" checked={selectedIds.includes(ex.id)} onChange={ev=>setSelectedIds(v=>ev.target.checked?[...v,ex.id]:v.filter(id=>id!==ex.id))}/><span><b>{ex.name}</b><small>{ex.sets} подхода · {ex.reps} повторений</small></span></label>)}</div><button className="primary wide" onClick={saveProgram} disabled={!programName.trim()}>Создать программу</button></>:modal==='assign'?<><p className="sub">Выбери упражнения для программы «{active?.name}».</p><div className="pick-list">{library.filter(ex=>!active?.exercises.some(x=>x.id===ex.id)).map(ex=><label className="pick-item" key={ex.id}><input type="checkbox" checked={selectedIds.includes(ex.id)} onChange={ev=>setSelectedIds(v=>ev.target.checked?[...v,ex.id]:v.filter(id=>id!==ex.id))}/><span><b>{ex.name}</b><small>{ex.sets} подхода · {ex.reps} повторений</small></span></label>)}</div><button className="primary wide" onClick={saveAssign} disabled={!selectedIds.length}>Добавить выбранные</button></>:<><label>Название упражнения</label><input className="field" placeholder="Например, Жим лёжа" value={exName} onChange={e=>setExName(e.target.value)}/><label>Группа мышц</label><select className="field" value={muscle} onChange={e=>setMuscle(e.target.value)}>{['Грудь','Спина','Ноги','Плечи','Бицепс','Трицепс','Пресс','Предплечья','Всё тело'].map(x=><option key={x}>{x}</option>)}</select><div className="form-row"><div><label>Подходы</label><input className="field" type="number" min="1" value={sets} onChange={e=>setSets(e.target.value)}/></div><div><label>Повторения</label><input className="field" value={reps} onChange={e=>setReps(e.target.value)}/></div></div><div className="form-row"><div><label>Рабочий вес (кг)</label><input className="field" type="number" min="0" step=".5" value={weight} onChange={e=>setWeight(e.target.value)}/></div><div><label>Рекорд (кг)</label><input className="field" type="number" min="0" step=".5" value={record} onChange={e=>setRecord(e.target.value)}/></div></div><button className="primary wide" onClick={saveExercise} disabled={!exName.trim()}>{editing?'Сохранить изменения':'Добавить упражнение'}</button></>}</div></div>}
