@@ -11,3 +11,42 @@
 .program-card,.exercise-card,.calendar-card,.feature-card,.media-card,.health-connect-card,.health-metric,.tip-grid article,.modal,.empty,.hero-stats,.calendar-summary,.segmented,.pick-list{background:#050505!important;border-color:#ff861f}
 .icon-btn,.tiny,.day,.weight-controls button,.avatar,.health-logo{background:#000!important;border-color:#ff861f;color:#ff861f}
 .sub,.program-card p,.exercise-card small,.media-card p,.feature-card p,.feature-card li,.tip-grid p,.health-connect-card>p,.health-brand small,.health-metric small,.health-updated,.disclaimer,.modal label,.empty,.weekday,.legend{color:#ff9a24}
+
+
+/* Attendance colors: preserve readable day numbers in every state */
+.day{color:#fff!important;position:relative;overflow:hidden}
+.day .day-number{position:relative;z-index:1;display:block;font-weight:800;font-size:12px}
+.day svg{z-index:2;right:3px;top:3px;width:10px;height:10px}
+.day.done{background:#18c964!important;border-color:#18c964!important;color:#001b0b!important}
+.day.missed{background:#e53935!important;border-color:#e53935!important;color:#fff!important}
+.day.today{outline:2px solid #ff861f;outline-offset:1px}
+.day.done.today,.day.missed.today{outline-color:#ff861f}
+/* Focused workout mode */
+.workout-backdrop{position:fixed;inset:0;z-index:30;background:#000e;display:flex;align-items:flex-end;justify-content:center}
+.workout-modal{width:100%;max-width:680px;max-height:94vh;overflow:auto;background:#000;border:1px solid #ff861f;border-radius:22px 22px 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom));animation:workout-rise .28s ease-out}
+@keyframes workout-rise{from{transform:translateY(35px);opacity:.5}to{transform:translateY(0);opacity:1}}
+.workout-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.workout-modal-head h2{font-size:18px;margin-top:6px}
+.workout-live-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
+.workout-live-stats>div{background:#050505;border:1px solid #ff861f;border-radius:12px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;min-width:0}
+.workout-live-stats svg{color:#ff861f;width:17px;height:17px}
+.workout-live-stats b{font-size:15px;white-space:nowrap}
+.workout-live-stats small{font-size:7px;letter-spacing:.7px;color:#ff9a24}
+.workout-progress{font-size:10px;color:#ff9a24;margin-bottom:13px}
+.workout-progress>div{height:5px;background:#171717;border-radius:10px;margin-top:7px;overflow:hidden}
+.workout-progress i{height:100%;display:block;background:#ff861f;border-radius:10px;transition:width .3s ease}
+.workout-exercises{display:flex;flex-direction:column;gap:8px}
+.workout-exercise{background:#050505;border:1px solid #292929;border-radius:12px;padding:13px;transition:all .28s ease}
+.workout-exercise.current{border-color:#ff861f;box-shadow:0 0 0 1px #ff861f33}
+.workout-exercise-title{display:flex;align-items:center;gap:10px;min-height:25px}
+.workout-exercise-title b{font-size:13px}
+.workout-index{width:25px;height:25px;flex:0 0 25px;border-radius:8px;background:#111;color:#ff861f;display:grid;place-items:center;font-size:10px;font-weight:800}
+.workout-exercise.completed .workout-index{background:#18c964;color:#001b0b}
+.workout-exercise-details{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;animation:exercise-expand .25s ease-out}
+@keyframes exercise-expand{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:translateY(0)}}
+.workout-exercise-details>div{display:flex;flex-direction:column;gap:5px;background:#000;border-radius:9px;padding:10px}
+.workout-exercise-details small{font-size:8px;color:#ff9a24;letter-spacing:.5px}
+.workout-exercise-details b{font-size:16px}
+.workout-exercise-details .primary{grid-column:1/-1;margin:4px 0 0}
+.finish-workout{border-style:solid;margin:13px 0 0}
+@media(min-width:600px){.workout-backdrop{align-items:center}.workout-modal{border-radius:22px;max-width:520px}}
