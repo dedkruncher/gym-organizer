@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: gym-organizer-android
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
