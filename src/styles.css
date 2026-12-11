@@ -84,3 +84,36 @@
 .tip-search .field{color:#fff!important;-webkit-text-fill-color:#fff!important;caret-color:#ff861f!important;background:#050505!important;opacity:1!important;color-scheme:dark}
 .tip-search .field::placeholder{color:#9b9b9b!important;-webkit-text-fill-color:#9b9b9b!important;opacity:1}
 .tip-search .field:focus{border-color:#ff861f!important;box-shadow:0 0 0 2px #ff861f33}
+
+/* Android WebView: force readable typed text in the advice search */
+.tip-search input.tip-query-field,
+.tip-search input.tip-query-field:focus,
+.tip-search input.tip-query-field:active,
+.tip-search input.tip-query-field:not(:placeholder-shown){
+  display:block!important;
+  width:100%!important;
+  min-width:0!important;
+  height:48px!important;
+  padding:0 14px!important;
+  background-color:#111!important;
+  color:#ffffff!important;
+  -webkit-text-fill-color:#ffffff!important;
+  caret-color:#ff861f!important;
+  opacity:1!important;
+  font-family:Manrope,Arial,sans-serif!important;
+  font-size:16px!important;
+  font-weight:600!important;
+  line-height:normal!important;
+  text-shadow:none!important;
+  -webkit-appearance:none!important;
+  appearance:none!important;
+  color-scheme:dark!important;
+  border:1px solid #ff861f!important;
+  border-radius:10px!important;
+}
+.tip-search input.tip-query-field::placeholder{
+  color:#a9a9a9!important;
+  -webkit-text-fill-color:#a9a9a9!important;
+  opacity:1!important;
+}
+.tip-search input.tip-query-field:focus{outline:2px solid #ff861f55!important;outline-offset:1px!important}
