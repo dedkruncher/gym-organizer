@@ -79,3 +79,8 @@
 .tip-sources>b{font-size:12px;color:#ff9a24;text-transform:uppercase;letter-spacing:.6px}
 .tip-sources a{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#eee;font-size:11px;text-decoration:none}
 .tip-sources a svg{color:#ff9a24;flex:0 0 auto}
+
+/* Make search input text legible in Android WebView */
+.tip-search .field{color:#fff!important;-webkit-text-fill-color:#fff!important;caret-color:#ff861f!important;background:#050505!important;opacity:1!important;color-scheme:dark}
+.tip-search .field::placeholder{color:#9b9b9b!important;-webkit-text-fill-color:#9b9b9b!important;opacity:1}
+.tip-search .field:focus{border-color:#ff861f!important;box-shadow:0 0 0 2px #ff861f33}
